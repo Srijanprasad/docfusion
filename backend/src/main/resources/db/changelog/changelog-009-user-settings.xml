@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                   https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.29.xsd">
+
+    <changeSet id="009-user-settings" author="docfusion">
+        <createTable tableName="user_settings">
+            <column name="user_id" type="UUID">
+                <constraints primaryKey="true" nullable="false"
+                             foreignKeyName="fk_user_settings_user"
+                             references="users(id)"/>
+            </column>
+            <column name="theme" type="VARCHAR(20)" defaultValue="system"/>
+            <column name="language" type="VARCHAR(10)" defaultValue="en"/>
+            <column name="font_size" type="INT" defaultValue="14"/>
+            <column name="font_family" type="VARCHAR(50)" defaultValue="Inter"/>
+            <column name="line_height" type="DOUBLE" defaultValue="1.6"/>
+            <column name="default_reading_mode" type="VARCHAR(20)" defaultValue="scroll"/>
+            <column name="default_zoom" type="DOUBLE" defaultValue="1.0"/>
+            <column name="sidebar_default_open" type="BOOLEAN" defaultValueBoolean="true"/>
+            <column name="auto_save_interval" type="INT" defaultValue="30000"/>
+            <column name="enable_smart_resume" type="BOOLEAN" defaultValueBoolean="true"/>
+            <column name="enable_auto_sync" type="BOOLEAN" defaultValueBoolean="false"/>
+            <column name="enable_notifications" type="BOOLEAN" defaultValueBoolean="true"/>
+            <column name="enable_keyboard_shortcuts" type="BOOLEAN" defaultValueBoolean="true"/>
+            <column name="confirm_before_delete" type="BOOLEAN" defaultValueBoolean="true"/>
+            <column name="thumbnail_quality" type="INT" defaultValue="80"/>
+            <column name="max_recent_files" type="INT" defaultValue="20"/>
+            <column name="ocr_language" type="VARCHAR(20)" defaultValue="eng"/>
+            <column name="converter_quality" type="VARCHAR(20)" defaultValue="standard"/>
+            <column name="date_format" type="VARCHAR(20)" defaultValue="yyyy-MM-dd"/>
+            <column name="time_format" type="VARCHAR(20)" defaultValue="HH:mm:ss"/>
+            <column name="week_start_day" type="INT" defaultValue="1"/>
+            <column name="default_annotation_color" type="VARCHAR(20)" defaultValue="#FFEB3B"/>
+            <column name="default_highlight_color" type="VARCHAR(20)" defaultValue="#FFEB3B"/>
+            <column name="default_opacity" type="DOUBLE" defaultValue="0.4"/>
+            <column name="default_line_width" type="DOUBLE" defaultValue="2.0"/>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP"/>
+        </createTable>
+    </changeSet>
+
+</databaseChangeLog>

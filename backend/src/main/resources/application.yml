@@ -1,0 +1,182 @@
+server:
+  port: 8089
+  compression:
+    enabled: true
+    mime-types: application/json,application/pdf,application/octet-stream
+    min-response-size: 1024
+  forward-headers-strategy: framework
+
+spring:
+  application:
+    name: docfusion
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  datasource:
+    url: jdbc:sqlite:${user.home}/.docfusion/docfusion.db
+    driver-class-name: org.sqlite.JDBC
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 5
+      idle-timeout: 300000
+      connection-timeout: 20000
+      max-lifetime: 1200000
+  jpa:
+    database-platform: org.hibernate.community.dialect.SQLiteDialect
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          batch_size: 50
+          fetch_size: 100
+        cache:
+          use_second_level_cache: true
+          region:
+            factory_class: org.hibernate.cache.jcache.JCacheRegionFactory
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.xml
+    enabled: true
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 500MB
+      max-request-size: 500MB
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+      fail-on-empty-beans: false
+    deserialization:
+      fail-on-unknown-properties: false
+    default-property-inclusion: non_null
+    date-format: yyyy-MM-dd'T'HH:mm:ss'Z'
+    time-zone: UTC
+  cache:
+    type: caffeine
+    caffeine:
+      spec: maximumSize=500,expireAfterAccess=1h
+  threads:
+    virtual:
+      enabled: true
+
+# JWT Configuration
+jwt:
+  secret: ${JWT_SECRET:4a6f686e446f6541757468656e7469636974795365637265744b6579466f72446f63467573696f6e}
+  expiration-ms: 86400000
+  refresh-expiration-ms: 2592000000
+  issuer: docfusion-enterprise
+
+# Document Storage
+docfusion:
+  storage:
+    base-path: ${user.home}/.docfusion
+    documents: ${docfusion.storage.base-path}/documents
+    temp: ${docfusion.storage.base-path}/temp
+    thumbnails: ${docfusion.storage.base-path}/thumbnails
+    exports: ${docfusion.storage.base-path}/exports
+    backups: ${docfusion.storage.base-path}/backups
+  ocr:
+    language: eng
+    data-path: ${docfusion.storage.base-path}/tessdata
+  converter:
+    max-concurrent-jobs: 3
+    temp-dir: ${docfusion.storage.base-path}/converter
+  encryption:
+    algorithm: AES/GCM/NoPadding
+    key-size: 256
+
+# Logging
+logging:
+  level:
+    root: INFO
+    com.docfusion: DEBUG
+    org.springframework: WARN
+    org.hibernate: WARN
+    org.liquibase: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: ${user.home}/.docfusion/logs/docfusion.log
+    max-size: 50MB
+    max-history: 30
+    total-size-cap: 2GB
+
+# Actuator
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,logfile
+  endpoint:
+    health:
+      show-details: when-authorized
+  info:
+    build:
+      enabled: true
+    env:
+      enabled: true
+
+# OpenAPI
+springdoc:
+  api-docs:
+    path: /api/docs
+  swagger-ui:
+    path: /api/swagger-ui
+    operations-sorter: method
+    tags-sorter: alpha
+  show-actuator: true
+  default-produces-media-type: application/json
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+  datasource:
+    url: jdbc:sqlite:${user.home}/.docfusion/docfusion-dev.db
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+  liquibase:
+    enabled: false
+logging:
+  level:
+    com.docfusion: DEBUG
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:docfusion}
+    username: ${DB_USER:docfusion}
+    password: ${DB_PASSWORD:docfusion}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    hibernate:
+      ddl-auto: validate
+  liquibase:
+    enabled: true
+logging:
+  level:
+    com.docfusion: WARN
+---
+spring:
+  config:
+    activate:
+      on-profile: test
+  datasource:
+    url: jdbc:h2:mem:docfusion-test;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: create-drop
+  liquibase:
+    enabled: false

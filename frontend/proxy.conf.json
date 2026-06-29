@@ -1,0 +1,16 @@
+{
+  "/api/*": {
+    "target": "http://localhost:8089",
+    "secure": false,
+    "logLevel": "debug",
+    "pathRewrite": {
+      "^/api": "/api"
+    },
+    "changeOrigin": true
+  },
+  "/ws/*": {
+    "target": "ws://localhost:8089",
+    "ws": true,
+    "logLevel": "debug"
+  }
+}

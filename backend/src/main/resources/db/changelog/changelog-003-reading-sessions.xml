@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                   https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.29.xsd">
+
+    <changeSet id="003-reading-sessions" author="docfusion">
+        <createTable tableName="reading_sessions">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="version" type="BIGINT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_by" type="UUID"/>
+            <column name="updated_by" type="UUID"/>
+            <column name="active" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="user_id" type="VARCHAR(36)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="document_id" type="VARCHAR(36)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="started_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ended_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="duration_seconds" type="BIGINT"/>
+            <column name="page_start" type="INT"/>
+            <column name="page_end" type="INT"/>
+            <column name="pages_read" type="INT"/>
+            <column name="scroll_position" type="DOUBLE"/>
+            <column name="zoom_level" type="DOUBLE"/>
+            <column name="window_width" type="INT"/>
+            <column name="window_height" type="INT"/>
+            <column name="theme" type="VARCHAR(20)"/>
+            <column name="reading_mode" type="VARCHAR(20)"/>
+            <column name="brightness" type="DOUBLE"/>
+            <column name="rotation" type="INT"/>
+            <column name="sidebar_open" type="BOOLEAN"/>
+        </createTable>
+
+        <createTable tableName="reading_history">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="version" type="BIGINT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_by" type="UUID"/>
+            <column name="updated_by" type="UUID"/>
+            <column name="active" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="user_id" type="VARCHAR(36)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="document_id" type="VARCHAR(36)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="total_reading_time" type="BIGINT" defaultValueNumeric="0"/>
+            <column name="total_sessions" type="INT" defaultValueNumeric="0"/>
+            <column name="pages_read" type="INT" defaultValueNumeric="0"/>
+            <column name="last_page" type="INT"/>
+            <column name="last_zoom" type="DOUBLE"/>
+            <column name="last_scroll_x" type="DOUBLE"/>
+            <column name="last_scroll_y" type="DOUBLE"/>
+            <column name="last_window_width" type="INT"/>
+            <column name="last_window_height" type="INT"/>
+            <column name="last_theme" type="VARCHAR(20)"/>
+            <column name="last_reading_mode" type="VARCHAR(20)"/>
+            <column name="last_brightness" type="DOUBLE"/>
+            <column name="last_rotation" type="INT"/>
+            <column name="last_sidebar_open" type="BOOLEAN"/>
+            <column name="document_hash_on_last_read" type="VARCHAR(64)"/>
+            <column name="completed" type="BOOLEAN" defaultValueBoolean="false"/>
+            <column name="first_opened_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="last_opened_at" type="TIMESTAMP WITH TIME ZONE"/>
+        </createTable>
+
+        <createIndex tableName="reading_sessions" indexName="idx_reading_session_user_doc">
+            <column name="user_id"/>
+            <column name="document_id"/>
+        </createIndex>
+        <createIndex tableName="reading_sessions" indexName="idx_reading_session_start">
+            <column name="started_at"/>
+        </createIndex>
+        <createIndex tableName="reading_history" indexName="idx_reading_history_user_doc">
+            <column name="user_id"/>
+            <column name="document_id"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>

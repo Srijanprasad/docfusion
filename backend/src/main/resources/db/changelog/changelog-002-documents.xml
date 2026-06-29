@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                   https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.29.xsd">
+
+    <changeSet id="002-documents" author="docfusion">
+        <createTable tableName="documents">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="version" type="BIGINT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_by" type="UUID"/>
+            <column name="updated_by" type="UUID"/>
+            <column name="active" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="name" type="VARCHAR(500)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="original_name" type="VARCHAR(500)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="file_type" type="VARCHAR(10)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="file_path" type="VARCHAR(1000)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="thumbnail_path" type="VARCHAR(1000)"/>
+            <column name="file_size" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="page_count" type="INT"/>
+            <column name="sha256_hash" type="VARCHAR(64)"/>
+            <column name="mime_type" type="VARCHAR(100)"/>
+            <column name="author" type="VARCHAR(255)"/>
+            <column name="subject" type="VARCHAR(500)"/>
+            <column name="description" type="TEXT"/>
+            <column name="keywords" type="VARCHAR(1000)"/>
+            <column name="status" type="VARCHAR(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="is_encrypted" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="is_ocr_processed" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="is_favorite" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="rating" type="INT"/>
+            <column name="total_reading_time" type="BIGINT"/>
+            <column name="last_page_position" type="INT"/>
+            <column name="last_read_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="read_count" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <createTable tableName="document_metadata">
+            <column name="document_id" type="UUID">
+                <constraints nullable="false"
+                             foreignKeyName="fk_doc_meta_doc"
+                             references="documents(id)"/>
+            </column>
+            <column name="meta_key" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="meta_value" type="TEXT"/>
+        </createTable>
+        <addPrimaryKey tableName="document_metadata" columnNames="document_id,meta_key"/>
+
+        <createTable tableName="document_tags">
+            <column name="document_id" type="UUID">
+                <constraints nullable="false"
+                             foreignKeyName="fk_doc_tags_doc"
+                             references="documents(id)"/>
+            </column>
+            <column name="tag" type="VARCHAR(50)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addPrimaryKey tableName="document_tags" columnNames="document_id,tag"/>
+
+        <createIndex tableName="documents" indexName="idx_document_user">
+            <column name="created_by"/>
+        </createIndex>
+        <createIndex tableName="documents" indexName="idx_document_status">
+            <column name="status"/>
+        </createIndex>
+        <createIndex tableName="documents" indexName="idx_document_file_type">
+            <column name="file_type"/>
+        </createIndex>
+        <createIndex tableName="documents" indexName="idx_document_hash">
+            <column name="sha256_hash"/>
+        </createIndex>
+        <createIndex tableName="documents" indexName="idx_document_name">
+            <column name="name"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>

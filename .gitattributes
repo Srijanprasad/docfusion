@@ -1,0 +1,36 @@
+# Auto-detect text files
+* text=auto
+
+# Source code
+*.java text diff=java
+*.ts text diff=typescript
+*.html text diff=html
+*.css text diff=css
+*.scss text diff=css
+*.json text
+*.xml text
+*.yml text
+*.yaml text
+*.properties text
+*.sh text eol=lf
+*.bat text eol=crlf
+
+# Binaries
+*.jar binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.icns binary
+*.dmg binary
+*.exe binary
+*.AppImage binary
+*.deb binary
+*.rpm binary
+
+# Generated
+frontend/dist/ -diff
+backend/target/ -diff
+frontend/node_modules/ -diff
+frontend/release/ -diff

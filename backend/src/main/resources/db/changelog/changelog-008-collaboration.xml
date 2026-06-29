@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                   https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.29.xsd">
+
+    <changeSet id="008-collaboration-sessions" author="docfusion">
+        <createTable tableName="collaboration_sessions">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="version" type="BIGINT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_by" type="UUID"/>
+            <column name="updated_by" type="UUID"/>
+            <column name="active" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="document_id" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="owner_id" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="title" type="VARCHAR(255)"/>
+            <column name="status" type="VARCHAR(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="started_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ended_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="max_participants" type="INT" defaultValueNumeric="10"/>
+            <column name="allow_annotation" type="BOOLEAN" defaultValueBoolean="true"/>
+            <column name="allow_comment" type="BOOLEAN" defaultValueBoolean="true"/>
+            <column name="allow_drawing" type="BOOLEAN" defaultValueBoolean="true"/>
+        </createTable>
+
+        <createIndex tableName="collaboration_sessions" indexName="idx_collab_session_doc">
+            <column name="document_id"/>
+        </createIndex>
+        <createIndex tableName="collaboration_sessions" indexName="idx_collab_session_owner">
+            <column name="owner_id"/>
+        </createIndex>
+        <createIndex tableName="collaboration_sessions" indexName="idx_collab_session_status">
+            <column name="status"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="009-document-shares" author="docfusion">
+        <createTable tableName="document_shares">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="version" type="BIGINT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_by" type="UUID"/>
+            <column name="updated_by" type="UUID"/>
+            <column name="active" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="document_id" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="shared_by" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="shared_with" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="permission" type="VARCHAR(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="VARCHAR(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="expires_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="message" type="VARCHAR(500)"/>
+            <column name="accepted_at" type="TIMESTAMP WITH TIME ZONE"/>
+        </createTable>
+
+        <createIndex tableName="document_shares" indexName="idx_share_doc">
+            <column name="document_id"/>
+        </createIndex>
+        <createIndex tableName="document_shares" indexName="idx_share_shared_with">
+            <column name="shared_with"/>
+        </createIndex>
+        <createIndex tableName="document_shares" indexName="idx_share_shared_by">
+            <column name="shared_by"/>
+        </createIndex>
+        <createIndex tableName="document_shares" indexName="idx_share_status">
+            <column name="status"/>
+        </createIndex>
+    </changeSet>
+
+</databaseChangeLog>

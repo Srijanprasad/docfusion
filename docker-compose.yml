@@ -1,0 +1,132 @@
+version: '3.8'
+
+services:
+  # ============================================================
+  # Backend (Spring Boot + JRE 21)
+  # ============================================================
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: backend-runtime
+    container_name: docfusion-backend
+    ports:
+      - "8089:8089"
+    environment:
+      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-prod}
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=${DB_NAME:-docfusion}
+      - DB_USER=${DB_USER:-docfusion}
+      - DB_PASSWORD=${DB_PASSWORD:-docfusion-secure-password}
+      - JWT_SECRET=${JWT_SECRET:-}
+      - JWT_EXPIRATION_MS=${JWT_EXPIRATION_MS:-86400000}
+      - JWT_REFRESH_EXPIRATION_MS=${JWT_REFRESH_EXPIRATION_MS:-2592000000}
+      - STORAGE_PATH=/home/docfusion/.docfusion/storage
+      - TEMP_PATH=/home/docfusion/.docfusion/temp
+      - TESSDATA_PATH=/usr/share/tessdata
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-http://localhost:8080}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - LOG_FILE_PATH=/home/docfusion/.docfusion/logs/app.log
+      - JAVA_TOOL_OPTIONS=-XX:+UseZGC -XX:MaxRAMPercentage=75
+    volumes:
+      - docfusion-data:/home/docfusion/.docfusion
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8089/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - docfusion-network
+    deploy:
+      resources:
+        limits:
+          memory: 2g
+        reservations:
+          memory: 512m
+
+  # ============================================================
+  # NGINX Frontend Server (production web mode)
+  # ============================================================
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: nginx-runtime
+    container_name: docfusion-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:80"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - docfusion-network
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+        reservations:
+          memory: 64m
+
+  # ============================================================
+  # PostgreSQL 16
+  # ============================================================
+  postgres:
+    image: postgres:16-alpine
+    container_name: docfusion-db
+    environment:
+      - POSTGRES_DB=${DB_NAME:-docfusion}
+      - POSTGRES_USER=${DB_USER:-docfusion}
+      - POSTGRES_PASSWORD=${DB_PASSWORD:-docfusion-secure-password}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./deploy/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-docfusion}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - docfusion-network
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+        reservations:
+          memory: 256m
+
+# ============================================================
+# Volumes
+# ============================================================
+volumes:
+  docfusion-data:
+    driver: local
+    driver_opts:
+      type: none
+      device: ${DOCFUSION_DATA_DIR:-~/.docfusion/docker}
+      o: bind
+  postgres-data:
+    driver: local
+
+# ============================================================
+# Networks
+# ============================================================
+networks:
+  docfusion-network:
+    driver: bridge

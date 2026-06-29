@@ -1,0 +1,54 @@
+<mat-toolbar color="primary" class="app-toolbar">
+  <button mat-icon-button (click)="toggleSidebar()" class="menu-button">
+    <mat-icon>menu</mat-icon>
+  </button>
+
+  <div class="toolbar-brand">
+    <mat-icon class="brand-icon">description</mat-icon>
+    <span class="brand-text">DocFusion</span>
+    <span class="brand-badge">Enterprise</span>
+  </div>
+
+  <span class="toolbar-spacer"></span>
+
+  <div class="toolbar-search">
+    <mat-icon class="search-icon">search</mat-icon>
+    <input type="text" placeholder="Search documents..." class="search-input" />
+    <kbd class="search-shortcut">Ctrl+K</kbd>
+  </div>
+
+  <span class="toolbar-spacer"></span>
+
+  <div class="toolbar-actions">
+
+    <df-sync-indicator></df-sync-indicator>
+
+    <button mat-icon-button (click)="navigateToNotifications()" matBadge="3" matBadgeColor="warn">
+      <mat-icon>notifications</mat-icon>
+    </button>
+
+    <button mat-icon-button (click)="toggleTheme()" matTooltip="Toggle theme">
+      <mat-icon>{{ isDarkMode ? 'light_mode' : 'dark_mode' }}</mat-icon>
+    </button>
+
+    <button mat-icon-button [matMenuTriggerFor]="userMenu" class="user-button">
+      <mat-icon>account_circle</mat-icon>
+    </button>
+
+    <mat-menu #userMenu="matMenu" xPosition="before">
+      <button mat-menu-item disabled>
+        <mat-icon>person</mat-icon>
+        <span>{{ (currentUser$ | async)?.displayName || 'User' }}</span>
+      </button>
+      <mat-divider></mat-divider>
+      <button mat-menu-item (click)="navigateToSettings()">
+        <mat-icon>settings</mat-icon>
+        <span>Settings</span>
+      </button>
+      <button mat-menu-item (click)="logout()">
+        <mat-icon>logout</mat-icon>
+        <span>Sign Out</span>
+      </button>
+    </mat-menu>
+  </div>
+</mat-toolbar>

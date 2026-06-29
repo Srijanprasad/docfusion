@@ -1,0 +1,16 @@
+# Code owners for automatic review requests
+* @docfusion/core-team
+
+# Backend ownership
+/backend/ @docfusion/backend-team
+
+# Frontend ownership
+/frontend/ @docfusion/frontend-team
+
+# CI/CD
+/.github/ @docfusion/devops-team
+
+# Deployment
+/Dockerfile @docfusion/devops-team
+/docker-compose.yml @docfusion/devops-team
+/scripts/ @docfusion/devops-team

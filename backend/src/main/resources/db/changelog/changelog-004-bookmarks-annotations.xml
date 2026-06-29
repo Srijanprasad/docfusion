@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                   https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.29.xsd">
+
+    <changeSet id="004-bookmarks-annotations" author="docfusion">
+        <createTable tableName="bookmarks">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="version" type="BIGINT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_by" type="UUID"/>
+            <column name="updated_by" type="UUID"/>
+            <column name="active" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="user_id" type="VARCHAR(36)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="document_id" type="VARCHAR(36)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="folder_id" type="VARCHAR(36)"/>
+            <column name="title" type="VARCHAR(500)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="page_number" type="INT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="zoom_level" type="DOUBLE"/>
+            <column name="scroll_position_x" type="DOUBLE"/>
+            <column name="scroll_position_y" type="DOUBLE"/>
+            <column name="description" type="TEXT"/>
+            <column name="color" type="VARCHAR(20)"/>
+            <column name="priority" type="VARCHAR(10)"/>
+            <column name="category" type="VARCHAR(100)"/>
+            <column name="tags" type="VARCHAR(1000)"/>
+            <column name="emoji" type="VARCHAR(10)"/>
+            <column name="pinned" type="BOOLEAN" defaultValueBoolean="false"/>
+            <column name="reminder_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="sort_order" type="INT"/>
+        </createTable>
+
+        <createTable tableName="bookmark_folders">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="version" type="BIGINT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_by" type="UUID"/>
+            <column name="updated_by" type="UUID"/>
+            <column name="active" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="user_id" type="VARCHAR(36)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="name" type="VARCHAR(200)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="parent_id" type="VARCHAR(36)"/>
+            <column name="color" type="VARCHAR(20)"/>
+            <column name="icon" type="VARCHAR(50)"/>
+            <column name="sort_order" type="INT"/>
+        </createTable>
+
+        <createTable tableName="annotations">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="version" type="BIGINT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_by" type="UUID"/>
+            <column name="updated_by" type="UUID"/>
+            <column name="active" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="user_id" type="VARCHAR(36)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="document_id" type="VARCHAR(36)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="annotation_type" type="VARCHAR(30)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="page_number" type="INT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="x_position" type="DOUBLE"/>
+            <column name="y_position" type="DOUBLE"/>
+            <column name="width" type="DOUBLE"/>
+            <column name="height" type="DOUBLE"/>
+            <column name="rotation" type="DOUBLE"/>
+            <column name="color" type="VARCHAR(20)"/>
+            <column name="opacity" type="DOUBLE"/>
+            <column name="line_width" type="DOUBLE"/>
+            <column name="font_size" type="DOUBLE"/>
+            <column name="font_family" type="VARCHAR(100)"/>
+            <column name="content" type="TEXT"/>
+            <column name="rich_text" type="TEXT"/>
+            <column name="page_snapshot_path" type="VARCHAR(1000)"/>
+            <column name="sort_order" type="INT"/>
+            <column name="hidden" type="BOOLEAN" defaultValueBoolean="false"/>
+        </createTable>
+
+        <createIndex tableName="bookmarks" indexName="idx_bookmark_user_doc">
+            <column name="user_id"/><column name="document_id"/>
+        </createIndex>
+        <createIndex tableName="bookmarks" indexName="idx_bookmark_folder">
+            <column name="folder_id"/>
+        </createIndex>
+        <createIndex tableName="annotations" indexName="idx_annotation_user_doc">
+            <column name="user_id"/><column name="document_id"/>
+        </createIndex>
+        <createIndex tableName="annotations" indexName="idx_annotation_type">
+            <column name="annotation_type"/>
+        </createIndex>
+        <createIndex tableName="annotations" indexName="idx_annotation_page">
+            <column name="page_number"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>

@@ -1,0 +1,13 @@
+.layout-body {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  height: calc(100vh - 112px);
+}
+
+.layout-content {
+  flex: 1;
+  overflow: auto;
+  padding: 24px;
+  background: var(--surface-ground);
+}

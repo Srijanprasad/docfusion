@@ -1,0 +1,27 @@
+<mat-nav-list class="sidebar-nav">
+  <div class="sidebar-section">
+    <div class="sidebar-section-label">Main</div>
+    <a mat-list-item *ngFor="let item of navItems"
+       [routerLink]="item.route"
+       routerLinkActive="active"
+       #rla="routerLinkActive"
+       [class.active]="rla.isActive">
+      <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+      <span matListItemTitle>{{ item.label }}</span>
+    </a>
+  </div>
+
+  <div class="sidebar-spacer"></div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-section-label">System</div>
+    <a mat-list-item *ngFor="let item of bottomNavItems"
+       [routerLink]="item.route"
+       routerLinkActive="active"
+       #rla2="routerLinkActive"
+       [class.active]="rla2.isActive">
+      <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+      <span matListItemTitle>{{ item.label }}</span>
+    </a>
+  </div>
+</mat-nav-list>
