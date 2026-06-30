@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpInterceptor, HttpRequest, HttpHandler, HttpEvent, HttpResponse } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
-import { tap, share } from 'rxjs/operators';
+import { tap } from 'rxjs/operators';
 import { CacheService } from '../services/cache.service';
 
 @Injectable()

@@ -79,7 +79,7 @@ export class CollaborationService {
   }
 
   // Activities
-  getActivities(documentId: string, limit: number = 50): Observable<any[]> {
+  getActivities(documentId: string, limit = 50): Observable<any[]> {
     return this.http.get<any[]>(`${this.apiUrl}/activities/${documentId}`, {
       params: new HttpParams().set('limit', limit.toString())
     });

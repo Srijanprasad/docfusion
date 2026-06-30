@@ -1,12 +1,4 @@
 import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { MatTabsModule } from '@angular/material/tabs';
-import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
-import { GeneralSettingsComponent } from '../components/general-settings/general-settings.component';
-import { AppearanceSettingsComponent } from '../components/appearance-settings/appearance-settings.component';
-import { ReaderSettingsComponent } from '../components/reader-settings/reader-settings.component';
-import { AnnotationSettingsComponent } from '../components/annotation-settings/annotation-settings.component';
-import { ShortcutsSettingsComponent } from '../components/shortcuts-settings/shortcuts-settings.component';
 
 @Component({
   standalone: false,
@@ -16,7 +8,7 @@ import { ShortcutsSettingsComponent } from '../components/shortcuts-settings/sho
       <df-page-header title="Settings" subtitle="Customize your DocFusion experience">
       </df-page-header>
 
-      <mat-tab-group dynamicHeight (selectedTabChange)="onTabChange($event)">
+      <mat-tab-group dynamicHeight>
         <mat-tab label="General">
           <ng-template matTabContent>
             <df-general-settings></df-general-settings>
@@ -51,8 +43,4 @@ import { ShortcutsSettingsComponent } from '../components/shortcuts-settings/sho
   `
 })
 export class SettingsComponent {
-  constructor() {}
-
-  onTabChange(event: any): void {
-  }
 }

@@ -1,19 +1,10 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { Store } from '@ngrx/store';
-import { MatCardModule } from '@angular/material/card';
-import { MatIconModule } from '@angular/material/icon';
-import { MatButtonModule } from '@angular/material/button';
-import { MatChipsModule } from '@angular/material/chips';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { MatMenuModule } from '@angular/material/menu';
-import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { Observable } from 'rxjs';
 import { PluginInfo } from '../../../core/store/plugin/plugin.model';
 import { PluginActions } from '../../../core/store/plugin/plugin.actions';
 import { selectAllPlugins, selectLoading } from '../../../core/store/plugin/plugin.selectors';
 import { PluginApiService } from '../services/plugin-api.service';
-import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 
 @Component({
   standalone: false,

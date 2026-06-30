@@ -1,6 +1,5 @@
-import { Injectable, Inject, Optional } from '@angular/core';
+import { Injectable, Inject } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
-import { environment } from '../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class ElectronService {
@@ -12,7 +11,7 @@ export class ElectronService {
     if (this._isElectron) {
       try {
         this._electron = (window as any).require('electron');
-      } catch (e) {
+      } catch {
         console.warn('Electron is not available');
         this._isElectron = false;
       }
@@ -61,7 +60,7 @@ export class ElectronService {
         name: 'docfusion-config',
         cwd: `${this.getHomeDir()}/.docfusion`
       });
-    } catch (e) {
+    } catch {
       console.warn('electron-store is not available');
       return null;
     }

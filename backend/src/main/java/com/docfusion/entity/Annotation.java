@@ -74,6 +74,12 @@ public class Annotation extends BaseEntity {
     @Column(name = "hidden", nullable = false)
     private boolean hidden;
 
+    @Column(name = "locked", nullable = false)
+    private boolean locked;
+
+    @Column(name = "status", length = 20)
+    private String status;
+
     public Annotation() {}
 
     public String getUserId() { return userId; }
@@ -114,4 +120,8 @@ public class Annotation extends BaseEntity {
     public void setSortOrder(Integer sortOrder) { this.sortOrder = sortOrder; }
     public boolean isHidden() { return hidden; }
     public void setHidden(boolean hidden) { this.hidden = hidden; }
+    public boolean isLocked() { return locked; }
+    public void setLocked(boolean locked) { this.locked = locked; }
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
 }

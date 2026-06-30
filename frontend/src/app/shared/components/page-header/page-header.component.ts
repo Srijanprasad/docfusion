@@ -44,5 +44,5 @@ import { Component, Input } from '@angular/core';
 export class PageHeaderComponent {
   @Input() title = '';
   @Input() subtitle = '';
-  get hasActions(): boolean { return true; }
+  readonly hasActions = true;
 }

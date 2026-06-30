@@ -90,6 +90,26 @@ export const routes: Routes = [
         data: { title: 'Sync' }
       },
       {
+        path: 'forms',
+        loadChildren: () => import('./modules/forms/forms.module').then(m => m.FormsModule),
+        data: { title: 'PDF Forms' }
+      },
+      {
+        path: 'signature',
+        loadChildren: () => import('./modules/signature/signature.module').then(m => m.SignatureModule),
+        data: { title: 'Signature Manager' }
+      },
+      {
+        path: 'page-manager',
+        loadChildren: () => import('./modules/page-manager/page-manager.module').then(m => m.PageManagerModule),
+        data: { title: 'Page Organizer' }
+      },
+      {
+        path: 'document-info',
+        loadChildren: () => import('./modules/document-info/document-info.module').then(m => m.DocumentInfoModule),
+        data: { title: 'Document Information' }
+      },
+      {
         path: 'admin',
         loadChildren: () => import('./modules/admin/admin.module').then(m => m.uadminModule),
         canActivate: [RoleGuard],

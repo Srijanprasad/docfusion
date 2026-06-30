@@ -15,5 +15,7 @@
     <include file="db/changelog/changelog-009-user-settings.xml"/>
     <include file="db/changelog/changelog-010-offline-sync.xml"/>
     <include file="db/changelog/changelog-011-plugins.xml"/>
+    <include file="db/changelog/changelog-012-viewer-extensions.xml"/>
+    <include file="db/changelog/changelog-013-pdf-viewer-engine.xml"/>
 
 </databaseChangeLog>

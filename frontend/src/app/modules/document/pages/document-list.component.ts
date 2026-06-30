@@ -86,9 +86,13 @@ export class DocumentListComponent implements OnInit {
     ) as any;
   }
 
-  openUpload(): void {}
+  openUpload(): void {
+    // TODO: implement upload dialog
+  }
 
-  onSearch(event: Event): void {}
+  onSearch(_event: Event): void {
+    // TODO: implement search filtering
+  }
 
   toggleFavorite(doc: Document): void {
     this.documentService.toggleFavorite(doc.id).subscribe();

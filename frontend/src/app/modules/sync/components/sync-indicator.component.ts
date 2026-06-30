@@ -42,7 +42,7 @@ import { SyncService } from '../../../core/services/sync/sync.service';
 
       <div class="sync-menu-item">
         <span>Status</span>
-        <span class="sync-status-badge" [class.online]="(isOnline$ | async)" [class.offline]="!(isOnline$ | async)">
+        <span class="sync-status-badge" [class.online]="(isOnline$ | async)" [class.offline]="(isOnline$ | async) === false">
           {{ (isOnline$ | async) ? 'Online' : 'Offline' }}
         </span>
       </div>
@@ -57,7 +57,7 @@ import { SyncService } from '../../../core/services/sync/sync.service';
         <span>{{ last | date:'HH:mm:ss' }}</span>
       </div>
 
-      <button mat-menu-item (click)="syncNow()" [disabled]="(syncing$ | async) || !(isOnline$ | async)">
+      <button mat-menu-item (click)="syncNow()" [disabled]="(syncing$ | async) || (isOnline$ | async) === false">
         <mat-icon>sync</mat-icon>
         <span>{{ (syncing$ | async) ? 'Syncing...' : 'Sync Now' }}</span>
       </button>

@@ -1,12 +1,17 @@
 package com.docfusion.search.engine;
 
+import com.docfusion.entity.SearchHistoryEntity;
+import com.docfusion.repository.SearchHistoryRepository;
+import com.docfusion.search.model.SearchResultDto;
+import com.docfusion.search.model.SearchResultDto.Rectangle;
+import com.docfusion.search.model.SearchResultDto.SearchMatch;
+import com.docfusion.util.SecurityUtils;
 import com.docfusion.viewer.engine.PdfDocumentManager;
 import lombok.RequiredArgsConstructor;
 import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.text.PDFTextStripper;
 import org.springframework.stereotype.Service;
 
-import java.io.IOException;
+import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
@@ -18,106 +23,145 @@ import org.slf4j.LoggerFactory;
 @Service
 @RequiredArgsConstructor
 public class SearchEngine {
-    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(SearchEngine.class);
+
+    private static final Logger log = LoggerFactory.getLogger(SearchEngine.class);
+
+    private static final int SNIPPET_CONTEXT_CHARS = 80;
+    private static final int MAX_SEARCH_RESULTS = 1000;
+    private static final long CACHE_TTL_MS = 60_000;
 
     private final PdfDocumentManager documentManager;
+    private final SearchHistoryRepository searchHistoryRepository;
+
     private final Map<String, PageTextCache> textCache = new ConcurrentHashMap<>();
+    private final Map<String, SearchCacheEntry> resultCache = new ConcurrentHashMap<>();
 
-    private static final int SNIPPET_CONTEXT_CHARS = 60;
-    private static final int MAX_SEARCH_RESULTS = 1000;
+    public record SearchProgress(int pagesSearched, int totalPages, int resultsFound) {}
 
-    public record SearchResult(
-            String documentId,
-            int pageNumber,
-            String text,
-            String snippet,
-            float x,
-            float y,
-            float width,
-            float height,
-            int matchIndex,
-            int totalMatchesOnPage
-    ) {}
-
-    public record SearchRequest(
-            String query,
-            boolean caseSensitive,
-            boolean wholeWord,
-            boolean regex,
-            String documentId,
-            Integer startPage,
-            Integer endPage,
-            int maxResults
-    ) {
-        public static SearchRequest basic(String query, String documentId) {
-            return new SearchRequest(query, false, false, false, documentId, null, null, MAX_SEARCH_RESULTS);
-        }
+    public SearchResultDto search(String query, String documentId, boolean caseSensitive,
+                                  boolean wholeWord, boolean regex) {
+        return search(query, documentId, caseSensitive, wholeWord, regex, null, null, MAX_SEARCH_RESULTS);
     }
 
-    public List<SearchResult> search(SearchRequest request) {
-        String query = request.query();
-        if (query == null || query.trim().isEmpty()) return List.of();
+    public SearchResultDto search(String query, String documentId, boolean caseSensitive,
+                                  boolean wholeWord, boolean regex,
+                                  Integer startPage, Integer endPage, int maxResults) {
+        if (query == null || query.trim().isEmpty()) {
+            return new SearchResultDto(List.of());
+        }
 
-        Pattern pattern = buildPattern(query, request.caseSensitive(), request.wholeWord(), request.regex());
-        List<SearchResult> results = new ArrayList<>();
-        PDDocument document = documentManager.openDocument(request.documentId());
+        String cacheKey = buildCacheKey(query, documentId, caseSensitive, wholeWord, regex, startPage, endPage);
+        SearchCacheEntry cached = resultCache.get(cacheKey);
+        if (cached != null && !cached.isExpired()) {
+            log.debug("Returning cached search results for '{}'", query);
+            return cached.result();
+        }
 
-        int startPage = request.startPage() != null ? request.startPage() : 1;
-        int endPage = request.endPage() != null ? request.endPage() : document.getNumberOfPages();
-        endPage = Math.min(endPage, document.getNumberOfPages());
+        Pattern pattern = buildPattern(query, caseSensitive, wholeWord, regex);
+        List<SearchMatch> matches = new ArrayList<>();
+        PDDocument document = documentManager.openDocument(documentId);
+
+        int actualStart = startPage != null ? startPage : 1;
+        int actualEnd = endPage != null ? endPage : document.getNumberOfPages();
+        actualEnd = Math.min(actualEnd, document.getNumberOfPages());
 
         try {
-            for (int pageNum = startPage; pageNum <= endPage; pageNum++) {
-                String pageText = getPageText(request.documentId(), pageNum);
+            for (int pageNum = actualStart; pageNum <= actualEnd; pageNum++) {
+                String pageText = getPageText(documentId, pageNum);
                 if (pageText == null || pageText.isEmpty()) continue;
 
                 Matcher matcher = pattern.matcher(pageText);
                 int matchIndex = 0;
-                int totalMatchesOnPage = 0;
 
-                List<int[]> matchPositions = new ArrayList<>();
-                while (matcher.find() && totalMatchesOnPage < 100) {
-                    matchPositions.add(new int[]{matcher.start(), matcher.end()});
-                    totalMatchesOnPage++;
-                }
+                while (matcher.find() && matches.size() < maxResults) {
+                    String matchedText = pageText.substring(matcher.start(), matcher.end());
 
-                for (int[] pos : matchPositions) {
-                    int start = Math.max(0, pos[0] - SNIPPET_CONTEXT_CHARS);
-                    int end = Math.min(pageText.length(), pos[1] + SNIPPET_CONTEXT_CHARS);
-                    String snippet = (start > 0 ? "..." : "") +
-                            pageText.substring(start, end).replace('\n', ' ').trim() +
-                            (end < pageText.length() ? "..." : "");
+                    int snippetStart = Math.max(0, matcher.start() - SNIPPET_CONTEXT_CHARS);
+                    int snippetEnd = Math.min(pageText.length(), matcher.end() + SNIPPET_CONTEXT_CHARS);
+                    String context = (snippetStart > 0 ? "..." : "") +
+                            pageText.substring(snippetStart, snippetEnd).replace('\n', ' ').trim() +
+                            (snippetEnd < pageText.length() ? "..." : "");
 
-                    results.add(new SearchResult(
-                            request.documentId(),
+                    matches.add(new SearchMatch(
                             pageNum,
-                            pageText.substring(pos[0], pos[1]),
-                            snippet,
-                            0, 0, 0, 0,
                             matchIndex,
-                            totalMatchesOnPage
+                            context,
+                            matcher.start(),
+                            matcher.end(),
+                            List.of(new Rectangle(0, 0, 0, 0))
                     ));
                     matchIndex++;
-
-                    if (results.size() >= request.maxResults()) break;
                 }
-                if (results.size() >= request.maxResults()) break;
             }
         } finally {
-            documentManager.closeDocument(request.documentId());
+            documentManager.closeDocument(documentId);
         }
 
-        log.info("Search for '{}' found {} results in document {}",
-                query, results.size(), request.documentId());
-        return results;
+        SearchResultDto result = new SearchResultDto(matches);
+        resultCache.put(cacheKey, new SearchCacheEntry(result, System.currentTimeMillis()));
+
+        saveSearchHistory(query, documentId, caseSensitive, wholeWord, regex, matches.size());
+        log.info("Search for '{}' found {} results in document {}", query, matches.size(), documentId);
+
+        return result;
     }
 
-    public List<SearchResult> searchBasic(String query, String documentId) {
-        return search(SearchRequest.basic(query, documentId));
+    public SearchResultDto searchBasic(String query, String documentId) {
+        return search(query, documentId, false, false, false);
+    }
+
+    public SearchProgress searchWithProgress(String query, String documentId, boolean caseSensitive,
+                                              boolean wholeWord, boolean regex, SearchProgressCallback callback) {
+        if (query == null || query.trim().isEmpty()) {
+            return new SearchProgress(0, 0, 0);
+        }
+
+        Pattern pattern = buildPattern(query, caseSensitive, wholeWord, regex);
+        List<SearchMatch> matches = new ArrayList<>();
+        PDDocument document = documentManager.openDocument(documentId);
+        int totalPages = document.getNumberOfPages();
+
+        try {
+            for (int pageNum = 1; pageNum <= totalPages; pageNum++) {
+                String pageText = getPageText(documentId, pageNum);
+                if (pageText == null || pageText.isEmpty()) continue;
+
+                Matcher matcher = pattern.matcher(pageText);
+                int matchIndex = 0;
+
+                while (matcher.find()) {
+                    int snippetStart = Math.max(0, matcher.start() - SNIPPET_CONTEXT_CHARS);
+                    int snippetEnd = Math.min(pageText.length(), matcher.end() + SNIPPET_CONTEXT_CHARS);
+                    String context = (snippetStart > 0 ? "..." : "") +
+                            pageText.substring(snippetStart, snippetEnd).replace('\n', ' ').trim() +
+                            (snippetEnd < pageText.length() ? "..." : "");
+
+                    matches.add(new SearchMatch(
+                            pageNum, matchIndex, context,
+                            matcher.start(), matcher.end(),
+                            List.of(new Rectangle(0, 0, 0, 0))
+                    ));
+                    matchIndex++;
+                }
+
+                if (callback != null) {
+                    callback.onProgress(new SearchProgress(pageNum, totalPages, matches.size()));
+                }
+            }
+        } finally {
+            documentManager.closeDocument(documentId);
+        }
+
+        return new SearchProgress(totalPages, totalPages, matches.size());
     }
 
     public Map<Integer, Integer> getMatchCountsPerPage(String query, String documentId) {
-        Pattern pattern = buildPattern(query, false, false, false);
+        return getMatchCountsPerPage(query, documentId, false, false, false);
+    }
+
+    public Map<Integer, Integer> getMatchCountsPerPage(String query, String documentId,
+                                                        boolean caseSensitive, boolean wholeWord, boolean regex) {
+        Pattern pattern = buildPattern(query, caseSensitive, wholeWord, regex);
         Map<Integer, Integer> counts = new LinkedHashMap<>();
         PDDocument document = documentManager.openDocument(documentId);
 
@@ -136,18 +180,40 @@ public class SearchEngine {
         return counts;
     }
 
+    public List<String> getSearchSuggestions(String userId, String documentId) {
+        List<SearchHistoryEntity> history;
+        if (documentId != null && !documentId.isEmpty()) {
+            history = searchHistoryRepository.findByUserIdAndDocumentId(userId, documentId);
+        } else {
+            history = searchHistoryRepository.findByUserIdOrderBySearchedAtDesc(userId);
+        }
+
+        return history.stream()
+                .map(SearchHistoryEntity::getQuery)
+                .distinct()
+                .limit(10)
+                .collect(Collectors.toList());
+    }
+
     public void clearTextCache(String documentId) {
-        textCache.remove(documentId);
+        if (documentId != null) {
+            textCache.keySet().removeIf(k -> k.startsWith(documentId + ":"));
+            resultCache.keySet().removeIf(k -> k.contains(documentId));
+        } else {
+            textCache.clear();
+            resultCache.clear();
+        }
     }
 
     public void clearAllCaches() {
         textCache.clear();
+        resultCache.clear();
     }
 
     private String getPageText(String documentId, int pageNumber) {
         String cacheKey = documentId + ":" + pageNumber;
         PageTextCache cached = textCache.get(cacheKey);
-        if (cached != null) return cached.text();
+        if (cached != null && !cached.isExpired()) return cached.text();
 
         String text = documentManager.extractTextFromPage(documentId, pageNumber);
         textCache.put(cacheKey, new PageTextCache(text, System.currentTimeMillis()));
@@ -161,5 +227,44 @@ public class SearchEngine {
         return Pattern.compile(patternStr, flags);
     }
 
-    private record PageTextCache(String text, long cachedAt) {}
+    private String buildCacheKey(String query, String documentId, boolean caseSensitive,
+                                  boolean wholeWord, boolean regex, Integer startPage, Integer endPage) {
+        return String.format("%s|%s|%s|%s|%s|%s|%s",
+                query, documentId, caseSensitive, wholeWord, regex, startPage, endPage);
+    }
+
+    private void saveSearchHistory(String query, String documentId, boolean caseSensitive,
+                                    boolean wholeWord, boolean regex, int resultCount) {
+        try {
+            SearchHistoryEntity history = new SearchHistoryEntity();
+            SecurityUtils.getCurrentUserId().ifPresent(uid -> history.setUserId(uid.toString()));
+            history.setQuery(query);
+            history.setDocumentId(documentId);
+            history.setCaseSensitive(caseSensitive);
+            history.setWholeWord(wholeWord);
+            history.setUseRegex(regex);
+            history.setResultCount(resultCount);
+            history.setSearchedAt(Instant.now());
+            searchHistoryRepository.save(history);
+        } catch (Exception e) {
+            log.warn("Failed to save search history: {}", e.getMessage());
+        }
+    }
+
+    @FunctionalInterface
+    public interface SearchProgressCallback {
+        void onProgress(SearchProgress progress);
+    }
+
+    private record PageTextCache(String text, long cachedAt) {
+        boolean isExpired() {
+            return System.currentTimeMillis() - cachedAt > CACHE_TTL_MS;
+        }
+    }
+
+    private record SearchCacheEntry(SearchResultDto result, long cachedAt) {
+        boolean isExpired() {
+            return System.currentTimeMillis() - cachedAt > CACHE_TTL_MS;
+        }
+    }
 }

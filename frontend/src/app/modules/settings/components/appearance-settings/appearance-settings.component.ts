@@ -27,7 +27,7 @@ import { debounceTime } from 'rxjs/operators';
       <h3>Appearance</h3>
 
       <div class="setting-row">
-        <label>Theme</label>
+        <span class="setting-label">Theme</span>
         <mat-button-toggle-group
           [formControl]="themeControl"
           aria-label="Theme selection">
@@ -59,17 +59,21 @@ import { debounceTime } from 'rxjs/operators';
       </mat-form-field>
 
       <div class="setting-row">
-        <label>Font Size: {{ form.get('fontSize')?.value }}px</label>
-        <mat-slider min="10" max="24" step="1" class="full-width">
-          <input matSliderThumb formControlName="fontSize">
-        </mat-slider>
+        <label>
+          Font Size: {{ form.get('fontSize')?.value }}px
+          <mat-slider min="10" max="24" step="1" class="full-width">
+            <input matSliderThumb formControlName="fontSize">
+          </mat-slider>
+        </label>
       </div>
 
       <div class="setting-row">
-        <label>Line Height: {{ form.get('lineHeight')?.value }}</label>
-        <mat-slider min="1.0" max="2.5" step="0.1" class="full-width">
-          <input matSliderThumb formControlName="lineHeight">
-        </mat-slider>
+        <label>
+          Line Height: {{ form.get('lineHeight')?.value }}
+          <mat-slider min="1.0" max="2.5" step="0.1" class="full-width">
+            <input matSliderThumb formControlName="lineHeight">
+          </mat-slider>
+        </label>
       </div>
     </div>
   `

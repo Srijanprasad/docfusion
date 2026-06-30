@@ -54,7 +54,7 @@ import { CollaborationService } from '../../services/collaboration.service';
   `]
 })
 export class PresenceIndicatorComponent implements OnInit, OnDestroy {
-  @Input() documentId: string = '';
+  @Input() documentId = '';
 
   users: any[] = [];
   visibleUsers: any[] = [];

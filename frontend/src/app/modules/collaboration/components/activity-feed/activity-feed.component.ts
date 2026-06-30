@@ -63,7 +63,7 @@ import { CollaborationService } from '../../services/collaboration.service';
   `]
 })
 export class ActivityFeedComponent implements OnInit {
-  @Input() documentId: string = '';
+  @Input() documentId = '';
   activities: any[] = [];
 
   constructor(private collabService: CollaborationService) {}

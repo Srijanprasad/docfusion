@@ -1,4 +1,4 @@
-import { Component, Inject, OnInit } from '@angular/core';
+import { Component, Inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { SmartResumeData } from '../../../core/models/reading.model';
 
@@ -78,7 +78,7 @@ export interface SmartResumeDialogData {
     .resume-preferences { display: flex; flex-direction: column; gap: 8px; padding-top: 16px; border-top: 1px solid var(--surface-border); }
   `]
 })
-export class SmartResumeDialogComponent implements OnInit {
+export class SmartResumeDialogComponent {
   rememberChoice = false;
   neverAskAgain = false;
 
@@ -86,8 +86,6 @@ export class SmartResumeDialogComponent implements OnInit {
     public dialogRef: MatDialogRef<SmartResumeDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: SmartResumeDialogData
   ) {}
-
-  ngOnInit(): void {}
 
   resume(): void {
     this.dialogRef.close({ action: 'continue', rememberChoice: this.rememberChoice, neverAskAgain: this.neverAskAgain });

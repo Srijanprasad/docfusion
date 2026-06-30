@@ -1,6 +1,6 @@
 import { Injectable, OnDestroy } from '@angular/core';
 import { Store } from '@ngrx/store';
-import { BehaviorSubject, Observable, Subject } from 'rxjs';
+import { BehaviorSubject, Observable, Subject, Subscription } from 'rxjs';
 import { filter, takeUntil } from 'rxjs/operators';
 import { Client, IMessage } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
@@ -22,7 +22,7 @@ export class CollaborationWebSocketService implements OnDestroy {
     this.client = new Client({
       webSocketFactory: () => new SockJS(this.wsUrl),
       connectHeaders: { Authorization: `Bearer ${token}` },
-      debug: () => {},
+      debug: () => undefined,
       onConnect: () => {
         this.connectionSubject.next(true);
         this.resubscribe();
@@ -50,19 +50,22 @@ export class CollaborationWebSocketService implements OnDestroy {
     }
   }
 
-  subscribe<T>(topic: string, callback: (message: T) => void): void {
+  subscribe<T>(topic: string, callback: (message: T) => void): Subscription {
     this.subscribedTopics.add(topic);
 
     if (this.client?.active) {
-      this.client.subscribe(topic, (msg: IMessage) => {
+      const stompSub = this.client.subscribe(topic, (msg: IMessage) => {
         try {
           callback(JSON.parse(msg.body));
         } catch {
           callback(msg.body as T);
         }
       });
+      const sub = new Subscription();
+      sub.add(() => stompSub.unsubscribe());
+      return sub;
     } else {
-      this.connectionSubject.pipe(
+      const sub = this.connectionSubject.pipe(
         filter(connected => connected),
         takeUntil(this.destroy$)
       ).subscribe(() => {
@@ -76,6 +79,7 @@ export class CollaborationWebSocketService implements OnDestroy {
           });
         }
       });
+      return sub;
     }
   }
 
@@ -91,7 +95,7 @@ export class CollaborationWebSocketService implements OnDestroy {
 
   private resubscribe(): void {
     if (!this.client?.active) return;
-    this.subscribedTopics.forEach(topic => {
+    this.subscribedTopics.forEach(_topic => {
       // Subscriptions are handled lazily on connect
     });
   }

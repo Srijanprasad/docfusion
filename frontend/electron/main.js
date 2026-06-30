@@ -1,5 +1,6 @@
-const { app, BrowserWindow, Menu, shell, ipcMain, dialog, nativeTheme, globalShortcut } = require('electron');
+const { app, BrowserWindow, Menu, shell, ipcMain, dialog, nativeTheme, globalShortcut, clipboard, screen, powerMonitor } = require('electron');
 const path = require('path');
+const fs = require('fs');
 const { autoUpdater } = require('electron-updater');
 const log = require('electron-log');
 const Store = require('electron-store');
@@ -128,7 +129,7 @@ function buildMenu() {
         {
           label: 'Print...',
           accelerator: 'CmdOrCtrl+P',
-          click: () => mainWindow?.webContents.print()
+          click: () => mainWindow?.webContents.send('menu:print')
         },
         { type: 'separator' },
         isMac ? { role: 'close' } : { role: 'quit' }
@@ -159,6 +160,42 @@ function buildMenu() {
           label: 'Toggle Sidebar',
           accelerator: 'CmdOrCtrl+B',
           click: () => mainWindow?.webContents.send('menu:toggle-sidebar')
+        },
+        {
+          label: 'Presentation Mode',
+          accelerator: 'F5',
+          click: () => mainWindow?.webContents.send('menu:presentation-mode')
+        },
+        {
+          label: 'Reading Mode',
+          submenu: [
+            {
+              label: 'Normal',
+              type: 'radio',
+              checked: true,
+              click: () => mainWindow?.webContents.send('menu:reading-mode', 'normal')
+            },
+            {
+              label: 'Dark',
+              type: 'radio',
+              click: () => mainWindow?.webContents.send('menu:reading-mode', 'dark')
+            },
+            {
+              label: 'Sepia',
+              type: 'radio',
+              click: () => mainWindow?.webContents.send('menu:reading-mode', 'sepia')
+            },
+            {
+              label: 'High Contrast',
+              type: 'radio',
+              click: () => mainWindow?.webContents.send('menu:reading-mode', 'high-contrast')
+            },
+            {
+              label: 'Night',
+              type: 'radio',
+              click: () => mainWindow?.webContents.send('menu:reading-mode', 'night')
+            }
+          ]
         },
         {
           label: 'Toggle Fullscreen',
@@ -229,6 +266,25 @@ function buildMenu() {
       ]
     },
     {
+      label: 'Tools',
+      submenu: [
+        {
+          label: 'Page Manager',
+          accelerator: 'CmdOrCtrl+Shift+P',
+          click: () => mainWindow?.webContents.send('menu:page-manager')
+        },
+        {
+          label: 'Document Info',
+          accelerator: 'CmdOrCtrl+D',
+          click: () => mainWindow?.webContents.send('menu:document-info')
+        },
+        {
+          label: 'Sign Document',
+          click: () => mainWindow?.webContents.send('menu:sign-document')
+        }
+      ]
+    },
+    {
       label: 'Help',
       submenu: [
         {
@@ -277,6 +333,125 @@ ipcMain.handle('dialog:openFile', async (event, options) => {
 ipcMain.handle('dialog:saveFile', async (event, options) => {
   const result = await dialog.showSaveDialog(mainWindow, options);
   return result;
+});
+
+ipcMain.handle('dialog:savePdf', async (event, options) => {
+  const result = await dialog.showSaveDialog(mainWindow, {
+    filters: [{ name: 'PDF Files', extensions: ['pdf'] }],
+    ...options
+  });
+  return result;
+});
+
+ipcMain.handle('dialog:selectImage', async (event, options) => {
+  const result = await dialog.showOpenDialog(mainWindow, {
+    properties: ['openFile'],
+    filters: [
+      { name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'tiff'] }
+    ],
+    ...options
+  });
+  return result;
+});
+
+ipcMain.handle('dialog:selectFolder', async (event, options) => {
+  const result = await dialog.showOpenDialog(mainWindow, {
+    properties: ['openDirectory'],
+    ...options
+  });
+  return result;
+});
+
+ipcMain.handle('dialog:confirm', async (event, options) => {
+  const result = await dialog.showMessageBox(mainWindow, {
+    type: 'question',
+    buttons: ['Cancel', 'OK'],
+    defaultId: 1,
+    cancelId: 0,
+    ...options
+  });
+  return result.response === 1;
+});
+
+ipcMain.handle('dialog:message', async (event, options) => {
+  const result = await dialog.showMessageBox(mainWindow, options);
+  return result;
+});
+
+ipcMain.handle('file:getStats', async (event, filePath) => {
+  try {
+    const stats = fs.statSync(filePath);
+    return {
+      size: stats.size,
+      modified: stats.mtime.toISOString(),
+      created: stats.birthtime.toISOString(),
+      isFile: stats.isFile(),
+      isDirectory: stats.isDirectory()
+    };
+  } catch (err) {
+    return null;
+  }
+});
+
+ipcMain.handle('file:exists', async (event, filePath) => {
+  return fs.existsSync(filePath);
+});
+
+ipcMain.handle('file:getPathInfo', async (event, filePath) => {
+  return {
+    directory: path.dirname(filePath),
+    filename: path.basename(filePath),
+    extension: path.extname(filePath),
+    name: path.basename(filePath, path.extname(filePath))
+  };
+});
+
+ipcMain.handle('print:openPrintDialog', async (event, { pdfBlob, options }) => {
+  if (!mainWindow) return null;
+  const dataUrl = `data:application/pdf;base64,${pdfBlob}`;
+  const win = new BrowserWindow({
+    width: 800,
+    height: 600,
+    show: false,
+    webPreferences: { sandbox: true }
+  });
+  await win.loadURL(dataUrl);
+  win.webContents.on('did-finish-load', async () => {
+    const result = await win.webContents.print({ ...options });
+    win.close();
+    return result;
+  });
+});
+
+ipcMain.handle('clipboard:readText', () => {
+  return clipboard.readText();
+});
+
+ipcMain.handle('clipboard:writeText', (event, text) => {
+  clipboard.writeText(text);
+});
+
+ipcMain.handle('shell:openExternal', (event, url) => {
+  shell.openExternal(url);
+});
+
+ipcMain.handle('screen:getSize', () => {
+  const primaryDisplay = screen.getPrimaryDisplay();
+  const { width, height } = primaryDisplay.size;
+  return { width, height };
+});
+
+ipcMain.handle('screen:getCursorPosition', () => {
+  const pos = screen.getCursorScreenPoint();
+  return { x: pos.x, y: pos.y };
+});
+
+ipcMain.handle('power:getSystemIdleState', async (event, threshold) => {
+  return powerMonitor.getSystemIdleState(threshold);
+});
+
+ipcMain.handle('power:getSystemIdleTime', () => {
+  return powerMonitor.getSystemIdleTime();
 });
 
 ipcMain.handle('app:getPath', (event, name) => {

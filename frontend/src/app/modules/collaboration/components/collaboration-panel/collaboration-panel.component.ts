@@ -104,10 +104,12 @@ import { CollaborationService } from '../../services/collaboration.service';
   `]
 })
 export class CollaborationPanelComponent implements OnInit, OnDestroy {
-  @Input() documentId: string = '';
+  @Input() documentId = '';
 
   onlineUsers: any[] = [];
   activities: any[] = [];
+
+  private subs: import('rxjs').Subscription[] = [];
 
   private avatarColors = [
     '#1976d2', '#388e3c', '#d32f2f', '#f57c00', '#7b1fa2',
@@ -121,29 +123,39 @@ export class CollaborationPanelComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    this.wsService.subscribe<{ users: any[]; count: number }>(
-      `/topic/documents/${this.documentId}/presence`,
-      (msg) => { this.onlineUsers = msg.users || []; }
+    this.subs.push(
+      this.wsService.subscribe<{ users: any[]; count: number }>(
+        `/topic/documents/${this.documentId}/presence`,
+        (msg) => { this.onlineUsers = msg.users || []; }
+      )
     );
 
-    this.wsService.subscribe(
-      `/topic/documents/${this.documentId}/activities`,
-      (activity: any) => {
-        this.activities.unshift(activity);
-        if (this.activities.length > 50) this.activities.pop();
-      }
+    this.subs.push(
+      this.wsService.subscribe(
+        `/topic/documents/${this.documentId}/activities`,
+        (activity: any) => {
+          this.activities.unshift(activity);
+          if (this.activities.length > 50) this.activities.pop();
+        }
+      )
     );
 
-    this.collabService.getPresence(this.documentId).subscribe({
-      next: (res) => { this.onlineUsers = res.users || []; }
-    });
+    this.subs.push(
+      this.collabService.getPresence(this.documentId).subscribe({
+        next: (res) => { this.onlineUsers = res.users || []; }
+      })
+    );
 
-    this.collabService.getActivities(this.documentId).subscribe({
-      next: (acts) => { this.activities = acts; }
-    });
+    this.subs.push(
+      this.collabService.getActivities(this.documentId).subscribe({
+        next: (acts) => { this.activities = acts; }
+      })
+    );
   }
 
-  ngOnDestroy(): void {}
+  ngOnDestroy(): void {
+    this.subs.forEach(s => s.unsubscribe());
+  }
 
   openShareDialog(): void {
     import('../share-dialog/share-dialog.component').then(m => {

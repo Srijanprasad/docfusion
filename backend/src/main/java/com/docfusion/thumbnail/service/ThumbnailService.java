@@ -27,6 +27,7 @@ public class ThumbnailService {
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ThumbnailService.class);
 
     private final PdfRenderer pdfRenderer;
+    private final PdfDocumentManager documentManager;
     private final Map<String, byte[]> thumbnailCache = new ConcurrentHashMap<>();
 
     private static final int THUMBNAIL_WIDTH = 180;
@@ -68,9 +69,11 @@ public class ThumbnailService {
     }
 
     public void generateAllThumbnails(String filePath) {
-        int totalPages = pdfRenderer.getPageDimension(filePath, 1) != null ? 1 : 0;
-        totalPages = 0; // We need page count
-        log.info("Thumbnail generation requested for: {}", filePath);
+        int totalPages = documentManager.getPageCount(filePath);
+        for (int i = 1; i <= totalPages; i++) {
+            generateThumbnail(filePath, i);
+        }
+        log.info("Generated {} thumbnails for: {}", totalPages, filePath);
     }
 
     public void clearThumbnails(String filePath) {

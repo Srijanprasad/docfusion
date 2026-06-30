@@ -3,7 +3,7 @@ import { Component, Input } from '@angular/core';
 @Component({
   selector: 'df-progress-card',
   template: `
-    <div class="progress-card" (click)="onClick()">
+    <div class="progress-card">
       <div class="progress-card-header">
         <mat-icon class="progress-icon">{{ icon }}</mat-icon>
         <span class="progress-label">{{ label }}</span>
@@ -77,5 +77,4 @@ export class ProgressCardComponent {
   @Input() progress = 0;
   @Input() footer = '';
 
-  onClick(): void {}
 }

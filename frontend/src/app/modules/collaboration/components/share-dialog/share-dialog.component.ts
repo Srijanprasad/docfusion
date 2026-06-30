@@ -1,4 +1,4 @@
-import { Component, Inject, OnInit } from '@angular/core';
+import { Component, Inject } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { CollaborationService } from '../../services/collaboration.service';
 
@@ -65,7 +65,7 @@ import { CollaborationService } from '../../services/collaboration.service';
     }
   `]
 })
-export class ShareDialogComponent implements OnInit {
+export class ShareDialogComponent {
   sharedWith = '';
   permission = 'VIEW';
   message = '';
@@ -78,8 +78,6 @@ export class ShareDialogComponent implements OnInit {
     @Inject(MAT_DIALOG_DATA) public data: { documentId: string },
     private collabService: CollaborationService
   ) {}
-
-  ngOnInit(): void {}
 
   share(): void {
     if (!this.sharedWith.trim()) return;

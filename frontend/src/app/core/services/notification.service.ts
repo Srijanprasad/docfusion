@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { BehaviorSubject } from 'rxjs';
 import { v4 as uuidv4 } from 'uuid';
-import { AppNotification, NotificationType, ToastConfig } from '../models/notification.model';
+import { AppNotification, ToastConfig } from '../models/notification.model';
 
 @Injectable({ providedIn: 'root' })
 export class NotificationService {

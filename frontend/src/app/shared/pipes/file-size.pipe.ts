@@ -4,7 +4,7 @@ import { Pipe, PipeTransform } from '@angular/core';
 export class FileSizePipe implements PipeTransform {
   private readonly units = ['B', 'KB', 'MB', 'GB', 'TB'];
 
-  transform(bytes: number | undefined | null, decimals: number = 2): string {
+  transform(bytes: number | undefined | null, decimals = 2): string {
     if (bytes === null || bytes === undefined || bytes === 0) return '0 B';
     const k = 1024;
     const dm = decimals < 0 ? 0 : decimals;

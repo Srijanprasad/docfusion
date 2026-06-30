@@ -1,7 +1,9 @@
 package com.docfusion.annotation.service;
 
 import com.docfusion.annotation.model.AnnotationDto;
+import com.docfusion.entity.Annotation;
 import com.docfusion.exception.ResourceNotFoundException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -9,7 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,146 +18,231 @@ import org.slf4j.LoggerFactory;
 @Service
 @RequiredArgsConstructor
 public class AnnotationService {
-    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(AnnotationService.class);
 
-    private final Map<String, List<AnnotationDto>> annotationStore = new ConcurrentHashMap<>();
+    private static final Logger log = LoggerFactory.getLogger(AnnotationService.class);
+
+    private final com.docfusion.repository.AnnotationRepository annotationRepository;
     private final ObjectMapper objectMapper;
 
     public List<AnnotationDto> getAnnotations(String documentId, Integer pageNumber) {
-        List<AnnotationDto> annotations = annotationStore.getOrDefault(documentId, List.of());
+        List<Annotation> entities;
         if (pageNumber != null) {
-            return annotations.stream()
-                    .filter(a -> a.pageNumber() == pageNumber && !a.hidden())
-                    .collect(Collectors.toList());
+            entities = annotationRepository.findByDocumentIdAndPageNumberAndHiddenFalse(documentId, pageNumber);
+        } else {
+            entities = annotationRepository.findByDocumentIdAndHiddenFalse(documentId);
         }
-        return annotations.stream()
-                .filter(a -> !a.hidden())
+        return entities.stream()
+                .map(this::toDto)
                 .collect(Collectors.toList());
     }
 
     public AnnotationDto getAnnotation(String id) {
-        UUID uuid = UUID.fromString(id);
-        return annotationStore.values().stream()
-                .flatMap(Collection::stream)
-                .filter(a -> a.id().equals(uuid))
-                .findFirst()
+        Annotation entity = annotationRepository.findById(UUID.fromString(id))
                 .orElseThrow(() -> new ResourceNotFoundException("Annotation", "id", id));
+        return toDto(entity);
     }
 
     @Transactional
     public AnnotationDto createAnnotation(AnnotationDto annotation) {
-        String docId = annotation.documentId();
-        annotationStore.compute(docId, (key, existingList) -> {
-            List<AnnotationDto> list = existingList != null ? new ArrayList<>(existingList) : new ArrayList<>();
-            AnnotationDto newAnnotation = AnnotationDto.builder()
-                    .id(annotation.id() != null ? annotation.id() : UUID.randomUUID())
-                    .documentId(annotation.documentId())
-                    .userId(annotation.userId())
-                    .annotationType(annotation.annotationType())
-                    .pageNumber(annotation.pageNumber())
-                    .xPosition(annotation.xPosition())
-                    .yPosition(annotation.yPosition())
-                    .width(annotation.width())
-                    .height(annotation.height())
-                    .rotation(annotation.rotation())
-                    .color(annotation.color())
-                    .opacity(annotation.opacity())
-                    .lineWidth(annotation.lineWidth())
-                    .fontSize(annotation.fontSize())
-                    .fontFamily(annotation.fontFamily())
-                    .content(annotation.content())
-                    .richText(annotation.richText())
-                    .sortOrder(list.size() + 1)
-                    .status("ACTIVE")
-                    .createdAt(Instant.now())
-                    .updatedAt(Instant.now())
-                    .build();
-            list.add(newAnnotation);
-            log.info("Created annotation: {} on page {} of document {}",
-                    newAnnotation.id(), annotation.pageNumber(), annotation.documentId());
-            return list;
-        });
-
-        return annotationStore.get(docId).stream()
-                .filter(a -> a.annotationType().equals(annotation.annotationType())
-                        && a.pageNumber() == annotation.pageNumber())
-                .reduce((first, second) -> second)
-                .orElse(null);
+        Annotation entity = toEntity(annotation);
+        entity.setSortOrder((int) annotationRepository.countByDocumentId(annotation.documentId()) + 1);
+        entity.setStatus("ACTIVE");
+        entity = annotationRepository.save(entity);
+        log.info("Created annotation: {} on page {} of document {}",
+                entity.getId(), annotation.pageNumber(), annotation.documentId());
+        return toDto(entity);
     }
 
     @Transactional
     public AnnotationDto updateAnnotation(String id, AnnotationDto update) {
-        UUID uuid = UUID.fromString(id);
-        String docId = update.documentId();
+        Annotation existing = annotationRepository.findById(UUID.fromString(id))
+                .orElseThrow(() -> new ResourceNotFoundException("Annotation", "id", id));
 
-        annotationStore.computeIfPresent(docId, (key, list) -> {
-            List<AnnotationDto> updated = new ArrayList<>();
-            for (AnnotationDto a : list) {
-                if (a.id().equals(uuid)) {
-                    AnnotationDto modified = AnnotationDto.builder()
-                            .id(a.id())
-                            .documentId(a.documentId())
-                            .userId(update.userId() != null ? update.userId() : a.userId())
-                            .annotationType(update.annotationType() != null ? update.annotationType() : a.annotationType())
-                            .pageNumber(update.pageNumber() != 0 ? update.pageNumber() : a.pageNumber())
-                            .xPosition(update.xPosition() != 0 ? update.xPosition() : a.xPosition())
-                            .yPosition(update.yPosition() != 0 ? update.yPosition() : a.yPosition())
-                            .width(update.width() != 0 ? update.width() : a.width())
-                            .height(update.height() != 0 ? update.height() : a.height())
-                            .rotation(update.rotation())
-                            .color(update.color() != null ? update.color() : a.color())
-                            .opacity(update.opacity() != 0 ? update.opacity() : a.opacity())
-                            .lineWidth(update.lineWidth() != 0 ? update.lineWidth() : a.lineWidth())
-                            .fontSize(update.fontSize() != 0 ? update.fontSize() : a.fontSize())
-                            .fontFamily(update.fontFamily() != null ? update.fontFamily() : a.fontFamily())
-                            .content(update.content() != null ? update.content() : a.content())
-                            .richText(update.richText() != null ? update.richText() : a.richText())
-                            .sortOrder(a.sortOrder())
-                            .hidden(update.hidden())
-                            .locked(update.locked() ? update.locked() : a.locked())
-                            .status(update.status() != null ? update.status() : a.status())
-                            .createdAt(a.createdAt())
-                            .updatedAt(Instant.now())
-                            .build();
-                    updated.add(modified);
-                    log.info("Updated annotation: {}", uuid);
-                } else {
-                    updated.add(a);
-                }
-            }
-            return updated;
-        });
+        if (update.userId() != null) existing.setUserId(update.userId());
+        if (update.annotationType() != null) existing.setAnnotationType(update.annotationType());
+        if (update.pageNumber() != 0) existing.setPageNumber(update.pageNumber());
+        if (update.xPosition() != 0) existing.setXPosition(update.xPosition());
+        if (update.yPosition() != 0) existing.setYPosition(update.yPosition());
+        if (update.width() != 0) existing.setWidth(update.width());
+        if (update.height() != 0) existing.setHeight(update.height());
+        existing.setRotation(update.rotation());
+        if (update.color() != null) existing.setColor(update.color());
+        if (update.opacity() != 0) existing.setOpacity(update.opacity());
+        if (update.lineWidth() != 0) existing.setLineWidth(update.lineWidth());
+        if (update.fontSize() != 0) existing.setFontSize(update.fontSize());
+        if (update.fontFamily() != null) existing.setFontFamily(update.fontFamily());
+        if (update.content() != null) existing.setContent(update.content());
+        if (update.richText() != null) existing.setRichText(update.richText());
+        if (update.pageSnapshotPath() != null) existing.setPageSnapshotPath(update.pageSnapshotPath());
+        existing.setHidden(update.hidden());
+        existing.setSortOrder(update.sortOrder());
 
-        return getAnnotation(id);
+        existing = annotationRepository.save(existing);
+        log.info("Updated annotation: {}", id);
+        return toDto(existing);
     }
 
     @Transactional
     public void deleteAnnotation(String id) {
-        UUID uuid = UUID.fromString(id);
-        annotationStore.forEach((docId, list) -> {
-            List<AnnotationDto> filtered = list.stream()
-                    .filter(a -> !a.id().equals(uuid))
-                    .collect(Collectors.toList());
-            if (filtered.size() != list.size()) {
-                annotationStore.put(docId, filtered);
-                log.info("Deleted annotation: {}", uuid);
-            }
-        });
+        Annotation entity = annotationRepository.findById(UUID.fromString(id))
+                .orElseThrow(() -> new ResourceNotFoundException("Annotation", "id", id));
+        annotationRepository.delete(entity);
+        log.info("Deleted annotation: {}", id);
     }
 
     @Transactional
     public void deleteAnnotationsForDocument(String documentId) {
-        annotationStore.remove(documentId);
+        annotationRepository.deleteByDocumentId(documentId);
         log.info("Deleted all annotations for document: {}", documentId);
     }
 
     public long getAnnotationCount(String documentId) {
-        return annotationStore.getOrDefault(documentId, List.of()).size();
+        return annotationRepository.countByDocumentId(documentId);
     }
 
     public long getAnnotationCount(String documentId, int pageNumber) {
-        return annotationStore.getOrDefault(documentId, List.of()).stream()
-                .filter(a -> a.pageNumber() == pageNumber)
-                .count();
+        return annotationRepository.countByDocumentIdAndPageNumber(documentId, pageNumber);
+    }
+
+    @Transactional
+    public AnnotationDto duplicateAnnotation(String id) {
+        Annotation source = annotationRepository.findById(UUID.fromString(id))
+                .orElseThrow(() -> new ResourceNotFoundException("Annotation", "id", id));
+
+        Annotation copy = new Annotation();
+        copy.setUserId(source.getUserId());
+        copy.setDocumentId(source.getDocumentId());
+        copy.setAnnotationType(source.getAnnotationType());
+        copy.setPageNumber(source.getPageNumber());
+        copy.setXPosition(source.getXPosition() != null ? source.getXPosition() + 20 : 20);
+        copy.setYPosition(source.getYPosition() != null ? source.getYPosition() + 20 : 20);
+        copy.setWidth(source.getWidth());
+        copy.setHeight(source.getHeight());
+        copy.setRotation(source.getRotation() != null ? source.getRotation() : 0);
+        copy.setColor(source.getColor());
+        copy.setOpacity(source.getOpacity());
+        copy.setLineWidth(source.getLineWidth());
+        copy.setFontSize(source.getFontSize());
+        copy.setFontFamily(source.getFontFamily());
+        copy.setContent(source.getContent());
+        copy.setRichText(source.getRichText());
+        copy.setPageSnapshotPath(source.getPageSnapshotPath());
+        copy.setSortOrder((int) annotationRepository.countByDocumentId(source.getDocumentId()) + 1);
+        copy.setHidden(false);
+        copy.setStatus("ACTIVE");
+
+        copy = annotationRepository.save(copy);
+        log.info("Duplicated annotation: {} from {}", copy.getId(), id);
+        return toDto(copy);
+    }
+
+    @Transactional
+    public AnnotationDto lockAnnotation(String id) {
+        Annotation entity = annotationRepository.findById(UUID.fromString(id))
+                .orElseThrow(() -> new ResourceNotFoundException("Annotation", "id", id));
+        entity.setHidden(true);
+        entity = annotationRepository.save(entity);
+        log.info("Locked annotation: {}", id);
+        return toDto(entity);
+    }
+
+    @Transactional
+    public AnnotationDto unlockAnnotation(String id) {
+        Annotation entity = annotationRepository.findById(UUID.fromString(id))
+                .orElseThrow(() -> new ResourceNotFoundException("Annotation", "id", id));
+        entity.setHidden(false);
+        entity = annotationRepository.save(entity);
+        log.info("Unlocked annotation: {}", id);
+        return toDto(entity);
+    }
+
+    @Transactional
+    public void batchDeleteAnnotations(String documentId, int pageNumber) {
+        List<Annotation> pageAnnotations = annotationRepository
+                .findByDocumentIdAndPageNumber(documentId, pageNumber);
+        annotationRepository.deleteAll(pageAnnotations);
+        log.info("Batch deleted {} annotations on page {} of document {}",
+                pageAnnotations.size(), pageNumber, documentId);
+    }
+
+    public AnnotationDto setAnnotationStatus(String id, String status) {
+        Annotation entity = annotationRepository.findById(UUID.fromString(id))
+                .orElseThrow(() -> new ResourceNotFoundException("Annotation", "id", id));
+        entity.setStatus(status);
+        entity = annotationRepository.save(entity);
+        log.info("Set status '{}' on annotation: {}", status, id);
+        return toDto(entity);
+    }
+
+    public List<AnnotationDto> getAnnotationsByStatus(String documentId, String status) {
+        return annotationRepository.findByDocumentIdAndStatus(documentId, status).stream()
+                .map(this::toDto)
+                .collect(Collectors.toList());
+    }
+
+    private AnnotationDto toDto(Annotation entity) {
+        Map<String, Object> customProps = Map.of();
+        try {
+            if (entity.getRichText() != null) {
+                customProps = objectMapper.readValue("{}", new TypeReference<>() {});
+            }
+        } catch (Exception e) {
+            customProps = Map.of();
+        }
+
+        return AnnotationDto.builder()
+                .id(entity.getId())
+                .documentId(entity.getDocumentId())
+                .userId(entity.getUserId())
+                .annotationType(entity.getAnnotationType())
+                .pageNumber(entity.getPageNumber() != null ? entity.getPageNumber() : 0)
+                .xPosition(entity.getXPosition() != null ? entity.getXPosition() : 0)
+                .yPosition(entity.getYPosition() != null ? entity.getYPosition() : 0)
+                .width(entity.getWidth() != null ? entity.getWidth() : 0)
+                .height(entity.getHeight() != null ? entity.getHeight() : 0)
+                .rotation(entity.getRotation() != null ? entity.getRotation() : 0)
+                .color(entity.getColor() != null ? entity.getColor() : "#FFEB3B")
+                .opacity(entity.getOpacity() != null ? entity.getOpacity() : 1.0)
+                .lineWidth(entity.getLineWidth() != null ? entity.getLineWidth() : 1.0)
+                .fontSize(entity.getFontSize() != null ? entity.getFontSize() : 12.0)
+                .fontFamily(entity.getFontFamily() != null ? entity.getFontFamily() : "Inter")
+                .content(entity.getContent())
+                .richText(entity.getRichText())
+                .pageSnapshotPath(entity.getPageSnapshotPath())
+                .sortOrder(entity.getSortOrder() != null ? entity.getSortOrder() : 0)
+                .hidden(entity.isHidden())
+                .locked(entity.isLocked())
+                .status(entity.getStatus() != null ? entity.getStatus() : "ACTIVE")
+                .createdAt(entity.getCreatedAt())
+                .updatedAt(entity.getUpdatedAt())
+                .customProperties(customProps)
+                .build();
+    }
+
+    private Annotation toEntity(AnnotationDto dto) {
+        Annotation entity = new Annotation();
+        if (dto.id() != null) entity.setId(dto.id());
+        entity.setDocumentId(dto.documentId());
+        entity.setUserId(dto.userId());
+        entity.setAnnotationType(dto.annotationType());
+        entity.setPageNumber(dto.pageNumber());
+        entity.setXPosition(dto.xPosition() != 0 ? dto.xPosition() : null);
+        entity.setYPosition(dto.yPosition() != 0 ? dto.yPosition() : null);
+        entity.setWidth(dto.width() != 0 ? dto.width() : null);
+        entity.setHeight(dto.height() != 0 ? dto.height() : null);
+        entity.setRotation(dto.rotation());
+        entity.setColor(dto.color() != null ? dto.color() : "#FFEB3B");
+        entity.setOpacity(dto.opacity() != 0 ? dto.opacity() : 1.0);
+        entity.setLineWidth(dto.lineWidth() != 0 ? dto.lineWidth() : 1.0);
+        entity.setFontSize(dto.fontSize() != 0 ? dto.fontSize() : 12.0);
+        entity.setFontFamily(dto.fontFamily() != null ? dto.fontFamily() : "Inter");
+        entity.setContent(dto.content());
+        entity.setRichText(dto.richText());
+        entity.setPageSnapshotPath(dto.pageSnapshotPath());
+        entity.setSortOrder(dto.sortOrder());
+        entity.setHidden(dto.hidden());
+        entity.setLocked(dto.locked());
+        entity.setStatus(dto.status() != null ? dto.status() : "ACTIVE");
+        return entity;
     }
 }

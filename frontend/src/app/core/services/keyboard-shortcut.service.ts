@@ -1,5 +1,6 @@
-import { Injectable } from '@angular/core';
-import { Subject } from 'rxjs';
+import { Injectable, Injector } from '@angular/core';
+import { Store } from '@ngrx/store';
+import { undo, redo, setSidebarTab, setFullscreen } from '../store/reader/reader.actions';
 
 interface Shortcut {
   keys: string;
@@ -12,8 +13,79 @@ interface Shortcut {
 export class KeyboardShortcutService {
   private shortcuts: Shortcut[] = [];
   private activeContext = 'global';
+  private initialized = false;
+
+  constructor(private injector: Injector) {}
+
+  private ensureInitialized(): void {
+    if (this.initialized) return;
+    this.initialized = true;
+
+    document.addEventListener('keydown', (event: KeyboardEvent) => {
+      if (this.isInputFocused()) return;
+
+      const matching = this.shortcuts.filter(s => {
+        if (s.context && s.context !== this.activeContext) return false;
+        return this.matchKeys(event, s.keys);
+      });
+
+      for (const shortcut of matching) {
+        event.preventDefault();
+        shortcut.handler();
+      }
+    });
+
+    const store = this.injector.get(Store);
+
+    this.register({
+      keys: 'ctrl+z',
+      description: 'Undo',
+      handler: () => store.dispatch(undo({ documentId: '' })),
+      context: 'viewer'
+    });
+
+    this.register({
+      keys: 'ctrl+y',
+      description: 'Redo',
+      handler: () => store.dispatch(redo({ documentId: '' })),
+      context: 'viewer'
+    });
+
+    this.register({
+      keys: 'ctrl+b',
+      description: 'Toggle bookmarks sidebar tab',
+      handler: () => store.dispatch(setSidebarTab({ tab: 'bookmarks' })),
+      context: 'viewer'
+    });
+
+    this.register({
+      keys: 'ctrl+h',
+      description: 'Toggle highlights sidebar tab',
+      handler: () => store.dispatch(setSidebarTab({ tab: 'annotations' })),
+      context: 'viewer'
+    });
+
+    this.register({
+      keys: 'f11',
+      description: 'Toggle fullscreen',
+      handler: () => {
+        const el = document.documentElement;
+        if (!document.fullscreenElement) {
+          el.requestFullscreen().then(() =>
+            store.dispatch(setFullscreen({ fullscreen: true }))
+          );
+        } else {
+          document.exitFullscreen().then(() =>
+            store.dispatch(setFullscreen({ fullscreen: false }))
+          );
+        }
+      },
+      context: 'viewer'
+    });
+  }
 
   register(shortcut: Shortcut): void {
+    this.ensureInitialized();
     this.shortcuts.push(shortcut);
   }
 
@@ -24,19 +96,15 @@ export class KeyboardShortcutService {
   }
 
   setContext(context: string): void {
+    this.ensureInitialized();
     this.activeContext = context;
   }
 
-  handleKeydown(event: KeyboardEvent): void {
-    const matching = this.shortcuts.filter(s => {
-      if (s.context && s.context !== this.activeContext) return false;
-      return this.matchKeys(event, s.keys);
-    });
-
-    for (const shortcut of matching) {
-      event.preventDefault();
-      shortcut.handler();
-    }
+  private isInputFocused(): boolean {
+    const active = document.activeElement;
+    if (!active) return false;
+    return active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' ||
+      active.getAttribute('contenteditable') === 'true';
   }
 
   private matchKeys(event: KeyboardEvent, keys: string): boolean {

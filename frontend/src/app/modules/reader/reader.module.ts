@@ -3,7 +3,6 @@ import { CommonModule } from '@angular/common';
 import { RouterModule, Routes } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { SharedModule } from '../../shared/shared.module';
-import { MaterialModule } from '../../shared/material.module';
 import { ViewerPageComponent } from './pages/viewer-page/viewer-page.component';
 import { ViewerToolbarComponent } from './components/viewer-toolbar/viewer-toolbar.component';
 import { DocumentCanvasComponent } from './components/document-canvas/document-canvas.component';

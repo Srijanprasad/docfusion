@@ -19,11 +19,11 @@ export class AnalyticsService {
     return this.http.get(`${this.apiUrl}/heatmap`, { params });
   }
 
-  getDailyStats(days: number = 30): Observable<any[]> {
+  getDailyStats(days = 30): Observable<any[]> {
     return this.http.get<any[]>(`${this.apiUrl}/daily`, { params: new HttpParams().set('days', days.toString()) });
   }
 
-  getMonthlyStats(months: number = 12): Observable<any[]> {
+  getMonthlyStats(months = 12): Observable<any[]> {
     return this.http.get<any[]>(`${this.apiUrl}/monthly`, { params: new HttpParams().set('months', months.toString()) });
   }
 

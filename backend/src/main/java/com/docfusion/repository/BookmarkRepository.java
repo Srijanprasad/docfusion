@@ -26,5 +26,11 @@ public interface BookmarkRepository extends JpaRepository<Bookmark, UUID>,
 
     long countByUserIdAndDocumentId(String userId, String documentId);
 
+    List<Bookmark> findByDocumentId(String documentId);
+
+    long countByDocumentId(String documentId);
+
+    void deleteByDocumentId(String documentId);
+
     void deleteByUserIdAndDocumentId(String userId, String documentId);
 }

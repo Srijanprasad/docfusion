@@ -7,7 +7,6 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSliderModule } from '@angular/material/slider';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { DEFAULT_SETTINGS } from '../../../../core/models/settings.model';
 import { SettingsService } from '../../../../core/services/settings.service';
 import { debounceTime } from 'rxjs/operators';
 
@@ -29,7 +28,7 @@ import { debounceTime } from 'rxjs/operators';
       <h3>Reader Defaults</h3>
 
       <div class="setting-row">
-        <label>Default Reading Mode</label>
+        <span class="setting-label">Default Reading Mode</span>
         <mat-button-toggle-group
           [formControl]="readingModeControl"
           aria-label="Reading mode">
@@ -49,10 +48,12 @@ import { debounceTime } from 'rxjs/operators';
       </div>
 
       <div class="setting-row">
-        <label>Default Zoom: {{ form.get('defaultZoom')?.value | percent:'1.0-0' }}</label>
-        <mat-slider min="0.5" max="3.0" step="0.1" class="full-width">
-          <input matSliderThumb formControlName="defaultZoom">
-        </mat-slider>
+        <label>
+          Default Zoom: {{ form.get('defaultZoom')?.value | percent:'1.0-0' }}
+          <mat-slider min="0.5" max="3.0" step="0.1" class="full-width">
+            <input matSliderThumb formControlName="defaultZoom">
+          </mat-slider>
+        </label>
       </div>
 
       <mat-slide-toggle formControlName="sidebarDefaultOpen">
@@ -66,10 +67,12 @@ import { debounceTime } from 'rxjs/operators';
       <h3 style="margin-top: 2rem">Thumbnails</h3>
 
       <div class="setting-row">
-        <label>Thumbnail Quality: {{ form.get('thumbnailQuality')?.value }}</label>
-        <mat-slider min="10" max="100" step="5" class="full-width">
-          <input matSliderThumb formControlName="thumbnailQuality">
-        </mat-slider>
+        <label>
+          Thumbnail Quality: {{ form.get('thumbnailQuality')?.value }}
+          <mat-slider min="10" max="100" step="5" class="full-width">
+            <input matSliderThumb formControlName="thumbnailQuality">
+          </mat-slider>
+        </label>
       </div>
 
       <mat-form-field appearance="outline" class="full-width">

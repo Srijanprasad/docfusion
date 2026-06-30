@@ -5,7 +5,6 @@ import { MatSliderModule } from '@angular/material/slider';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { DEFAULT_SETTINGS } from '../../../../core/models/settings.model';
 import { SettingsService } from '../../../../core/services/settings.service';
 import { debounceTime } from 'rxjs/operators';
 
@@ -25,39 +24,47 @@ import { debounceTime } from 'rxjs/operators';
       <h3>Annotation Defaults</h3>
 
       <div class="setting-row">
-        <label>Default Highlight Color</label>
-        <div class="color-picker-row">
-          <input
-            type="color"
-            [formControl]="highlightColorControl"
-            class="color-input">
-          <span class="color-value">{{ highlightColorControl.value }}</span>
-        </div>
+        <label>
+          Default Highlight Color
+          <div class="color-picker-row">
+            <input
+              type="color"
+              [formControl]="highlightColorControl"
+              class="color-input">
+            <span class="color-value">{{ highlightColorControl.value }}</span>
+          </div>
+        </label>
       </div>
 
       <div class="setting-row">
-        <label>Default Annotation Color</label>
-        <div class="color-picker-row">
-          <input
-            type="color"
-            [formControl]="annotationColorControl"
-            class="color-input">
-          <span class="color-value">{{ annotationColorControl.value }}</span>
-        </div>
+        <label>
+          Default Annotation Color
+          <div class="color-picker-row">
+            <input
+              type="color"
+              [formControl]="annotationColorControl"
+              class="color-input">
+            <span class="color-value">{{ annotationColorControl.value }}</span>
+          </div>
+        </label>
       </div>
 
       <div class="setting-row">
-        <label>Default Opacity: {{ form.get('defaultOpacity')?.value | percent }}</label>
-        <mat-slider min="0.1" max="1.0" step="0.05" class="full-width">
-          <input matSliderThumb formControlName="defaultOpacity">
-        </mat-slider>
+        <label>
+          Default Opacity: {{ form.get('defaultOpacity')?.value | percent }}
+          <mat-slider min="0.1" max="1.0" step="0.05" class="full-width">
+            <input matSliderThumb formControlName="defaultOpacity">
+          </mat-slider>
+        </label>
       </div>
 
       <div class="setting-row">
-        <label>Default Line Width: {{ form.get('defaultLineWidth')?.value }}px</label>
-        <mat-slider min="0.5" max="10" step="0.5" class="full-width">
-          <input matSliderThumb formControlName="defaultLineWidth">
-        </mat-slider>
+        <label>
+          Default Line Width: {{ form.get('defaultLineWidth')?.value }}px
+          <mat-slider min="0.5" max="10" step="0.5" class="full-width">
+            <input matSliderThumb formControlName="defaultLineWidth">
+          </mat-slider>
+        </label>
       </div>
 
       <h3 style="margin-top: 2rem">OCR</h3>
